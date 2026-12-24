@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>problem_solving_coding_time</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --accent-hover: #79c0ff;
+      --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.6;
+      padding: 3rem 1.25rem;
+    }
+
+    .container { max-width: 780px; margin: 0 auto; }
+
+    header {
+      margin-bottom: 2.25rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1.5rem;
+    }
+
+    h1 {
+      font-family: var(--mono);
+      font-size: 1.75rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.75rem;
+    }
+
+    .subtitle {
+      font-family: var(--mono);
+      color: var(--accent);
+      font-size: 0.95rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .description { color: var(--muted); font-size: 0.95rem; max-width: 65ch; }
+
+    .controls {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+      margin-bottom: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    #search {
+      flex: 1;
+      min-width: 220px;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.9rem;
+      padding: 0.55rem 0.85rem;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    #search:focus { border-color: var(--accent); }
+
+    #count { font-family: var(--mono); font-size: 0.8rem; color: var(--muted); }
+
+    #list {
+      list-style: none;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    #list li { border-bottom: 1px solid var(--border); }
+    #list li:last-child { border-bottom: none; }
+
+    #list a {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.85rem 1.1rem;
+      color: var(--accent);
+      text-decoration: none;
+      font-family: var(--mono);
+      font-size: 0.92rem;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+
+    #list a:hover {
+      background-color: rgba(88, 166, 255, 0.08);
+      color: var(--accent-hover);
+    }
+
+    .arrow { color: var(--muted); font-size: 0.85rem; }
+
+    .status {
+      padding: 1.5rem 1.1rem;
+      font-family: var(--mono);
+      font-size: 0.88rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    footer {
+      margin-top: 2rem;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>problem_solving_coding_time</h1>
+      <p class="subtitle">~ random code snippets*</p>
+      <p class="description">
+        ~ This is a repository where my program codes will be collected for the most interesting programming tasks encountered on coding platforms and competitions.
+      </p>
+    </header>
+
+    <div class="controls">
+      <input
+        type="text"
+        id="search"
+        placeholder="Filter editorials by filename..."
+        autocomplete="off"
+      />
+      <span id="count"></span>
+    </div>
+
+    <ul id="list">
+      <li class="status">Loading editorials...</li>
+    </ul>
+
+    <footer>
+      <span id="source-note">Index: ./files.json</span>
+    </footer>
+  </div>
+
+  <script>
+    const FOLDER = "web";
+    const listEl = document.getElementById("list");
+    const searchEl = document.getElementById("search");
+    const countEl = document.getElementById("count");
+    let allFiles = [];
+
+    function render(files) {
+      countEl.textContent = `${files.length} file${files.length === 1 ? "" : "s"}`;
+
+      if (files.length === 0) {
+        listEl.innerHTML = `<li class="status">No matching .html editorials found in ${FOLDER}/.</li>`;
+        return;
+      }
+
+      listEl.innerHTML = files
+        .map((filename) => {
+          const href = `${FOLDER}/${encodeURIComponent(filename)}`;
+          const safeName = filename
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;");
+          return `
+            <li>
+              <a href="${href}">
+                <span>${safeName}</span>
+                <span class="arrow">→</span>
+              </a>
+            </li>
+          `;
+        })
+        .join("");
+    }
+
+    async function loadFiles() {
+      try {
+        const res = await fetch("./files.json", { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        allFiles = await res.json();
+        render(allFiles);
+      } catch (err) {
+        console.error("Failed to load files.json:", err);
+        listEl.innerHTML = `<li class="status">Could not load files.json. Run the GitHub Action once or generate it locally.</li>`;
+      }
+    }
+
+    searchEl.addEventListener("input", () => {
+      const q = searchEl.value.trim().toLowerCase();
+      render(q ? allFiles.filter((f) => f.toLowerCase().includes(q)) : allFiles);
+    });
+
+    loadFiles();
+  </script>
+</body>
+</html>
